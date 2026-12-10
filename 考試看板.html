@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考試監考時間看板</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-pattern: radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.12), transparent 45%);
+      --panel: rgba(17, 24, 39, 0.92);
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #38bdf8;
+      --active: #22c55e;
+      --warn: #f97316;
+      --danger: #ef4444;
+      --break: #eab308;
+      --table-head: rgba(15, 23, 42, 0.72);
+      --box-bg: rgba(15, 23, 42, 0.85);
+    }
+
+    body[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-pattern: radial-gradient(circle at 85% 10%, rgba(2, 132, 199, 0.10), transparent 45%);
+      --panel: rgba(255, 255, 255, 0.95);
+      --panel-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --active: #15803d;
+      --warn: #c2410c;
+      --danger: #b91c1c;
+      --break: #a16207;
+      --table-head: rgba(226, 232, 240, 0.85);
+      --box-bg: rgba(248, 250, 252, 0.95);
+    }
+
+    body[data-theme="forest"] {
+      --bg: #071914;
+      --bg-pattern: radial-gradient(circle at 85% 10%, rgba(52, 211, 153, 0.12), transparent 45%);
+      --panel: rgba(11, 34, 28, 0.92);
+      --panel-2: #13382e;
+      --text: #ecfdf5;
+      --muted: #86efac;
+      --border: #1f5143;
+      --primary: #34d399;
+      --active: #4ade80;
+      --warn: #fb923c;
+      --danger: #f87171;
+      --break: #facc15;
+      --table-head: rgba(6, 24, 19, 0.78);
+      --box-bg: rgba(6, 24, 19, 0.88);
+    }
+
+    body[data-theme="grid"] {
+      --bg: #090d1e;
+      --bg-pattern:
+        linear-gradient(to right, rgba(129, 140, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(129, 140, 248, 0.08) 1px, transparent 1px);
+      --panel: rgba(15, 23, 46, 0.92);
+      --panel-2: #1e2b4d;
+      --text: #eef2ff;
+      --muted: #a5b4fc;
+      --border: #2e3f6e;
+      --primary: #818cf8;
+      --active: #34d399;
+      --warn: #fb923c;
+      --danger: #f87171;
+      --break: #facc15;
+      --table-head: rgba(9, 13, 30, 0.78);
+      --box-bg: rgba(9, 13, 30, 0.88);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-pattern);
+      background-size: 32px 32px;
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    body[data-theme="ocean"],
+    body[data-theme="light"],
+    body[data-theme="forest"] {
+      background-size: cover;
+    }
+
+    .app { max-width: 1320px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 24px;
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 { font-size: 1.5rem; letter-spacing: 0.04em; }
+    .title-group .sub { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .clock-box {
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 20px;
+      text-align: right;
+    }
+
+    .clock-box .clock-top {
+      font-size: 0.88rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 2px;
+    }
+
+    .clock-box .clock-label { color: var(--primary); font-weight: 700; }
+
+    .clock-box .time-now {
+      font-size: 2.6rem;
+      font-weight: 900;
+      line-height: 1.08;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+    }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    button, input, select { font-family: inherit; font-size: 0.95rem; }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover, select:hover { border-color: var(--primary); }
+    button.btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.btn-primary:hover { background: #0369a1; }
+    button.btn-start { background: #16a34a; border-color: #16a34a; color: #fff; }
+    button.btn-start:hover { background: #15803d; }
+    button.btn-sound-on {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--active);
+      color: var(--active);
+    }
+    button.btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: var(--danger);
+    }
+    button.btn-sm { padding: 5px 10px; font-size: 0.85rem; }
+
+    .hero-board {
+      background: var(--panel);
+      border: 2px solid var(--primary);
+      border-left: 10px solid var(--primary);
+      border-radius: 18px;
+      padding: 26px 30px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .hero-board.state-active { border-color: var(--active); border-left-color: var(--active); }
+    .hero-board.state-warn { border-color: var(--warn); border-left-color: var(--warn); }
+    .hero-board.state-danger { border-color: var(--danger); border-left-color: var(--danger); }
+    .hero-board.state-break { border-color: var(--break); border-left-color: var(--break); }
+
+    .hero-phase { font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+    .state-active .hero-phase { color: var(--active); }
+    .state-warn .hero-phase { color: var(--warn); }
+    .state-danger .hero-phase { color: var(--danger); }
+    .state-break .hero-phase { color: var(--break); }
+
+    .hero-exam-title { font-size: 2.35rem; font-weight: 900; line-height: 1.2; }
+    .hero-exam-meta { color: var(--muted); font-size: 1.15rem; margin-top: 8px; }
+
+    .hero-timer-box {
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 26px;
+      text-align: center;
+      min-width: 300px;
+    }
+
+    .hero-timer-label { font-size: 1rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+
+    .hero-timer {
+      font-size: 4.6rem;
+      font-weight: 900;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+    }
+
+    .state-active .hero-timer { color: var(--active); }
+    .state-warn .hero-timer { color: var(--warn); }
+    .state-danger .hero-timer { color: var(--danger); }
+    .state-break .hero-timer { color: var(--break); }
+
+    body.focus-mode .form-card,
+    body.focus-mode .table-card,
+    body.focus-mode .secondary-action {
+      display: none !important;
+    }
+
+    body.focus-mode .app {
+      max-width: 1440px;
+      min-height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    body.focus-mode .hero-board { padding: 44px 48px; margin-bottom: 0; }
+    body.focus-mode .hero-phase { font-size: 1.45rem; }
+    body.focus-mode .hero-exam-title { font-size: 3.4rem; }
+    body.focus-mode .hero-exam-meta { font-size: 1.45rem; margin-top: 12px; }
+    body.focus-mode .hero-timer-box { min-width: 420px; padding: 24px 36px; }
+    body.focus-mode .hero-timer-label { font-size: 1.2rem; }
+    body.focus-mode .hero-timer { font-size: 6.2rem; }
+    body.focus-mode .clock-box .time-now { font-size: 3.1rem; }
+
+    .form-card {
+      background: var(--panel);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+    }
+
+    .form-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .form-header h2 { font-size: 1.15rem; color: var(--primary); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%;
+      background: var(--box-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .form-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hint { font-size: 0.9rem; color: var(--muted); }
+    .hint.err { color: #f87171; font-weight: 700; }
+    .hint.ok { color: #4ade80; font-weight: 700; }
+
+    .table-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th { background: var(--table-head); color: var(--muted); font-size: 0.92rem; }
+    tr:last-child td { border-bottom: none; }
+    tr.row-active { background: rgba(34, 197, 94, 0.14); }
+    tr.row-warn { background: rgba(249, 115, 22, 0.16); }
+    tr.row-danger { background: rgba(239, 68, 68, 0.18); }
+    tr.row-done { opacity: 0.55; }
+    tr.row-break td {
+      background: rgba(234, 179, 8, 0.12);
+      color: var(--break);
+      font-weight: 600;
+      font-size: 0.96rem;
+      padding: 11px 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid currentColor;
+    }
+
+    .b-pending { color: var(--primary); }
+    .b-active { color: var(--active); }
+    .b-warn { color: var(--warn); }
+    .b-danger { color: var(--danger); }
+    .b-done { color: var(--muted); }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .rem-cell { font-size: 1.45rem; font-weight: 900; }
+    .actions-cell { display: flex; gap: 6px; }
+
+    @media (max-width: 900px) {
+      .hero-board, body.focus-mode .hero-board { grid-template-columns: 1fr; padding: 24px; }
+      .hero-timer-box, body.focus-mode .hero-timer-box { text-align: left; min-width: 0; }
+      .hero-timer, body.focus-mode .hero-timer { font-size: 3.3rem; }
+      body.focus-mode .hero-exam-title { font-size: 2.2rem; }
+      .clock-box .time-now, body.focus-mode .clock-box .time-now { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body data-theme="ocean">
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>考試監考時間看板</h1>
+        <div class="sub">
+          考試日期：<strong id="displayDate">-</strong>｜剩餘 10 分鐘橘色、剩餘 5 分鐘紅色與提示音
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="clock-box">
+          <div class="clock-top">
+            <span class="clock-label">現在時間</span>
+            <span id="todayWeekday">-</span>
+          </div>
+          <div class="time-now" id="nowClock">--:--:--</div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" id="startFocusBtn" class="btn-start">開始監考（只顯示當科）</button>
+          <button type="button" id="exitFocusBtn" class="btn-primary" style="display: none;">返回設定／顯示全部</button>
+          <button type="button" id="soundToggleBtn" class="btn-sound-on secondary-action">提示音：開</button>
+          <button type="button" id="testSoundBtn" class="secondary-action">測試提示音</button>
+          <select id="themeSelect" class="secondary-action" aria-label="選擇背景主題">
+            <option value="ocean">背景：深海夜幕</option>
+            <option value="light">背景：極地白晝（明亮投影）</option>
+            <option value="forest">背景：森林護眼</option>
+            <option value="grid">背景：靛青網格</option>
+          </select>
+          <button type="button" id="exportJsonBtn" class="secondary-action">匯出 JSON</button>
+          <button type="button" id="importJsonBtn" class="secondary-action">匯入 JSON</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+          <button type="button" class="btn-danger secondary-action" id="clearAllBtn">清空全部</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero-board" id="heroBoard">
+      <div>
+        <div class="hero-phase" id="heroPhase">尚未設定或尚未開始</div>
+        <div class="hero-exam-title" id="heroTitle">請於下方「設定考試科目」輸入日期與科目場次</div>
+        <div class="hero-exam-meta" id="heroMeta">系統會依目前時間自動顯示對應科目與幕間休息</div>
+      </div>
+      <div class="hero-timer-box">
+        <div class="hero-timer-label" id="heroTimerLabel">剩餘時間</div>
+        <div class="hero-timer" id="heroTimer">00:00:00</div>
+      </div>
+    </section>
+
+    <section class="form-card" id="formCard">
+      <div class="form-header">
+        <h2 id="formHeading">設定考試科目</h2>
+        <span class="hint">輸入完畢後可按上方「開始監考（只顯示當科）」切換為純當科畫面</span>
+      </div>
+
+      <form id="examForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="examDate">考試日期</label>
+            <input type="date" id="examDate" />
+          </div>
+          <div class="field">
+            <label for="subjectCode">科目代號</label>
+            <input type="text" id="subjectCode" placeholder="例如：M101（可留空預設 -）" />
+          </div>
+          <div class="field">
+            <label for="subjectName">科目名稱（必填）</label>
+            <input type="text" id="subjectName" placeholder="例如：國文" />
+          </div>
+          <div class="field">
+            <label for="startTime">開始時間（例如 09:00）</label>
+            <input type="text" id="startTime" placeholder="09:00" />
+          </div>
+          <div class="field">
+            <label for="endTime">結束時間（例如 10:30）</label>
+            <input type="text" id="endTime" placeholder="10:30" />
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="submit" class="btn-primary" id="submitBtn">加入科目</button>
+            <button type="button" id="cancelEditBtn" style="display: none;">取消編輯</button>
+          </div>
+          <div class="hint" id="formFeedback">請輸入科目名稱與開始、結束時間（24小時制 HH:MM，例如 09:00、10:30）。</div>
+        </div>
+      </form>
+    </section>
+
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>狀態</th>
+            <th>科目代號</th>
+            <th>科目名稱</th>
+            <th>起訖時間</th>
+            <th>剩餘時間</th>
+            <th class="actions-col">操作</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "exam_proctor_board_v1";
+    const THEME_KEY = "exam_proctor_theme_v1";
+    const SOUND_KEY = "exam_proctor_sound_v1";
+
+    function setFeedback(msg, type = "") {
+      const el = document.getElementById("formFeedback");
+      el.textContent = msg;
+      el.className = type ? `hint ${type}` : "hint";
+    }
+
+    function normalizeTimeStr(raw) {
+      if (!raw) return null;
+      const cleaned = raw
+        .trim()
+        .replaceAll("：", ":")
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+      const m = cleaned.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    }
+
+    const startFocusBtn = document.getElementById("startFocusBtn");
+    const exitFocusBtn = document.getElementById("exitFocusBtn");
+
+    function setFocusMode(enabled) {
+      document.body.classList.toggle("focus-mode", enabled);
+      startFocusBtn.style.display = enabled ? "none" : "inline-block";
+      exitFocusBtn.style.display = enabled ? "inline-block" : "none";
+    }
+    setFocusMode(false);
+
+    startFocusBtn.addEventListener("click", () => {
+      unlockAudio();
+      setFocusMode(true);
+    });
+
+    exitFocusBtn.addEventListener("click", () => {
+      setFocusMode(false);
+    });
+
+    const themeSelect = document.getElementById("themeSelect");
+    function applyTheme(themeName) {
+      const valid = ["ocean", "light", "forest", "grid"];
+      const chosen = valid.includes(themeName) ? themeName : "ocean";
+      document.body.setAttribute("data-theme", chosen);
+      themeSelect.value = chosen;
+      try { localStorage.setItem(THEME_KEY, chosen); } catch {}
+    }
+    try { applyTheme(localStorage.getItem(THEME_KEY) || "ocean"); } catch { applyTheme("ocean"); }
+    themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+
+    let soundEnabled = true;
+    try { soundEnabled = localStorage.getItem(SOUND_KEY) !== "off"; } catch {}
+    let audioCtx = null;
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+
+    function updateSoundButton() {
+      soundToggleBtn.textContent = soundEnabled ? "提示音：開" : "提示音：關";
+      soundToggleBtn.classList.toggle("btn-sound-on", soundEnabled);
+    }
+    updateSoundButton();
+
+    function unlockAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      } catch {
+        return null;
+      }
+    }
+
+    function playToneSequence(notes, force = false) {
+      if (!force && !soundEnabled) return;
+      const ctx = unlockAudio();
+      if (!ctx || ctx.state !== "running") return;
+
+      let cursor = ctx.currentTime + 0.02;
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = n.type || "sine";
+        osc.frequency.setValueAtTime(n.freq, cursor);
+
+        gain.gain.setValueAtTime(0.0001, cursor);
+        gain.gain.exponentialRampToValueAtTime(n.volume || 0.22, cursor + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, cursor + n.duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(cursor);
+        osc.stop(cursor + n.duration + 0.02);
+        cursor += n.duration + (n.gap || 0.12);
+      }
+    }
+
+    function playFiveMinAlert(force = false) {
+      playToneSequence([
+        { freq: 880, duration: 0.18, gap: 0.08, volume: 0.22 },
+        { freq: 880, duration: 0.18, gap: 0.25, volume: 0.22 },
+        { freq: 880, duration: 0.18, gap: 0.08, volume: 0.22 },
+        { freq: 880, duration: 0.24, gap: 0.05, volume: 0.22 },
+      ], force);
+    }
+
+    function playEndAlert(force = false) {
+      playToneSequence([
+        { freq: 784, duration: 0.22, gap: 0.10, volume: 0.25 },
+        { freq: 659, duration: 0.22, gap: 0.10, volume: 0.25 },
+        { freq: 523, duration: 0.45, gap: 0.05, volume: 0.25 },
+      ], force);
+    }
+
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      try { localStorage.setItem(SOUND_KEY, soundEnabled ? "on" : "off"); } catch {}
+      updateSoundButton();
+      if (soundEnabled) unlockAudio();
+    });
+
+    document.getElementById("testSoundBtn").addEventListener("click", () => {
+      playFiveMinAlert(true);
+      setTimeout(() => playEndAlert(true), 1200);
+    });
+
+    const alertedFiveMin = new Set();
+    const alertedEnd = new Set();
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) {
+            return { date: parsed.date || getTodayISO(), items: parsed.items };
+          }
+        }
+      } catch {}
+      return { date: getTodayISO(), items: [] };
+    }
+
+    let state = loadState();
+    let editingId = null;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      document.getElementById("displayDate").textContent = state.date;
+    }
+
+    function parseSessionDateTimes(dateStr, startStr, endStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      const startDt = new Date(y, m - 1, d, sh, sm, 0, 0);
+      let endDt = new Date(y, m - 1, d, eh, em, 0, 0);
+      if (endDt <= startDt) endDt = new Date(y, m - 1, d + 1, eh, em, 0, 0);
+      return { startDt, endDt };
+    }
+
+    function formatHMS(ms) {
+      if (ms <= 0) return "00:00:00";
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    function formatMinutes(ms) {
+      return `${Math.max(1, Math.round(ms / 60000))} 分鐘`;
+    }
+
+    function getUrgencyLevel(remMs) {
+      if (remMs <= 5 * 60 * 1000) return "danger";
+      if (remMs <= 10 * 60 * 1000) return "warn";
+      return "normal";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    const examDateInput = document.getElementById("examDate");
+    const codeInput = document.getElementById("subjectCode");
+    const nameInput = document.getElementById("subjectName");
+    const startInput = document.getElementById("startTime");
+    const endInput = document.getElementById("endTime");
+    const examForm = document.getElementById("examForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const formHeading = document.getElementById("formHeading");
+
+    examDateInput.value = state.date;
+    document.getElementById("displayDate").textContent = state.date;
+
+    examDateInput.addEventListener("change", () => {
+      if (examDateInput.value) {
+        state.date = examDateInput.value;
+        alertedFiveMin.clear();
+        alertedEnd.clear();
+        saveState();
+        render();
+      }
+    });
+
+    function resetFormMode() {
+      editingId = null;
+      formHeading.textContent = "設定考試科目";
+      submitBtn.textContent = "加入科目";
+      cancelEditBtn.style.display = "none";
+      codeInput.value = "";
+      nameInput.value = "";
+      startInput.value = "";
+      endInput.value = "";
+    }
+
+    cancelEditBtn.addEventListener("click", resetFormMode);
+
+    function handleAddOrSave() {
+      unlockAudio();
+      const dateVal = examDateInput.value || getTodayISO();
+      const codeVal = codeInput.value.trim() || "-";
+      const nameVal = nameInput.value.trim();
+      const startNorm = normalizeTimeStr(startInput.value);
+      const endNorm = normalizeTimeStr(endInput.value);
+
+      if (!nameVal) {
+        setFeedback("請先輸入「科目名稱」（例如：國文）。", "err");
+        nameInput.focus();
+        return;
+      }
+      if (!startNorm) {
+        setFeedback("「開始時間」格式不正確，請輸入例如 09:00。", "err");
+        startInput.focus();
+        return;
+      }
+      if (!endNorm) {
+        setFeedback("「結束時間」格式不正確，請輸入例如 10:30。", "err");
+        endInput.focus();
+        return;
+      }
+
+      state.date = dateVal;
+      if (editingId) {
+        alertedFiveMin.delete(editingId);
+        alertedEnd.delete(editingId);
+        state.items = state.items.map(it =>
+          it.id === editingId ? { ...it, code: codeVal, name: nameVal, start: startNorm, end: endNorm } : it
+        );
+        setFeedback(`已更新科目「${codeVal} ${nameVal}（${startNorm} - ${endNorm}）」。`, "ok");
+        resetFormMode();
+      } else {
+        state.items.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          code: codeVal,
+          name: nameVal,
+          start: startNorm,
+          end: endNorm,
+        });
+        setFeedback(`已加入科目「${codeVal} ${nameVal}（${startNorm} - ${endNorm}）」，目前共 ${state.items.length} 科。`, "ok");
+        codeInput.value = "";
+        nameInput.value = "";
+        startInput.value = endNorm;
+        endInput.value = "";
+        codeInput.focus();
+      }
+      saveState();
+      render();
+    }
+
+    examForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleAddOrSave();
+    });
+
+    submitBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      handleAddOrSave();
+    });
+
+    document.getElementById("scheduleBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      unlockAudio();
+      const { action, id } = btn.dataset;
+      if (action === "edit") {
+        const target = state.items.find(it => it.id === id);
+        if (!target) return;
+        editingId = id;
+        formHeading.textContent = `編輯科目（${target.code} - ${target.name}）`;
+        submitBtn.textContent = "儲存修改";
+        cancelEditBtn.style.display = "inline-block";
+        examDateInput.value = state.date;
+        codeInput.value = target.code === "-" ? "" : target.code;
+        nameInput.value = target.name;
+        startInput.value = target.start;
+        endInput.value = target.end;
+        codeInput.focus();
+      } else if (action === "delete") {
+        alertedFiveMin.delete(id);
+        alertedEnd.delete(id);
+        state.items = state.items.filter(it => it.id !== id);
+        if (editingId === id) resetFormMode();
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      if (!state.items.length) return;
+      if (confirm("確定要清空所有已輸入的考試科目嗎？")) {
+        state.items = [];
+        alertedFiveMin.clear();
+        alertedEnd.clear();
+        resetFormMode();
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `exam_schedule_${state.date}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFileInput = document.getElementById("importFileInput");
+    document.getElementById("importJsonBtn").addEventListener("click", () => importFileInput.click());
+
+    importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.items)) return alert("JSON 格式不正確，缺少 items 陣列。");
+          state = {
+            date: parsed.date || state.date || getTodayISO(),
+            items: parsed.items.map((it, idx) => ({
+              id: it.id || `imp_${Date.now()}_${idx}`,
+              code: String(it.code || "-").trim(),
+              name: String(it.name || "").trim(),
+              start: normalizeTimeStr(String(it.start || "")) || "",
+              end: normalizeTimeStr(String(it.end || "")) || "",
+            })).filter(it => it.name && it.start && it.end),
+          };
+          alertedFiveMin.clear();
+          alertedEnd.clear();
+          examDateInput.value = state.date;
+          resetFormMode();
+          saveState();
+          render();
+          setFeedback(`已匯入 ${state.items.length} 筆科目資料。`, "ok");
+        } catch {
+          alert("無法解析 JSON 檔案。");
+        }
+        importFileInput.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    function checkAlerts(now, sessions) {
+      for (const s of sessions) {
+        const keyBase = `${state.date}_${s.id}_${s.start}_${s.end}`;
+        if (now >= s.startDt && now < s.endDt) {
+          const remMs = s.endDt - now;
+          if (remMs <= 5 * 60 * 1000 && !alertedFiveMin.has(keyBase)) {
+            alertedFiveMin.add(keyBase);
+            playFiveMinAlert(false);
+          }
+        } else if (now >= s.endDt) {
+          if (!alertedEnd.has(keyBase)) {
+            alertedEnd.add(keyBase);
+            playEndAlert(false);
+          }
+        }
+      }
+    }
+
+    function render() {
+      const now = new Date();
+      document.getElementById("nowClock").textContent = now.toLocaleTimeString("zh-TW", { hour12: false });
+      document.getElementById("todayWeekday").textContent = now.toLocaleDateString("zh-TW", {
+        year: "numeric", month: "2-digit", day: "2-digit", weekday: "short",
+      });
+
+      const sessions = state.items
+        .map(it => ({ ...it, ...parseSessionDateTimes(state.date, it.start, it.end) }))
+        .sort((a, b) => a.startDt - b.startDt);
+
+      checkAlerts(now, sessions);
+
+      const heroBoard = document.getElementById("heroBoard");
+      const heroPhase = document.getElementById("heroPhase");
+      const heroTitle = document.getElementById("heroTitle");
+      const heroMeta = document.getElementById("heroMeta");
+      const heroTimerLabel = document.getElementById("heroTimerLabel");
+      const heroTimer = document.getElementById("heroTimer");
+      const tbody = document.getElementById("scheduleBody");
+
+      heroBoard.className = "hero-board";
+
+      if (sessions.length === 0) {
+        heroPhase.textContent = "尚無排程";
+        heroTitle.textContent = "尚未新增任何考試科目";
+        heroMeta.textContent = "請填寫下方「設定考試科目」的科目名稱與起訖時間後按下「加入科目」。";
+        heroTimerLabel.textContent = "剩餘時間";
+        heroTimer.textContent = "00:00:00";
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:28px;">目前沒有科目資料，請使用上方「設定考試科目」新增。</td></tr>`;
+        return;
+      }
+
+      let activeSession = null, breakInfo = null, upcomingSession = null;
+      for (let i = 0; i < sessions.length; i++) {
+        const s = sessions[i];
+        if (now >= s.startDt && now < s.endDt) { activeSession = s; break; }
+        if (!upcomingSession && now < s.startDt) upcomingSession = s;
+        if (i < sessions.length - 1) {
+          const next = sessions[i + 1];
+          if (now >= s.endDt && now < next.startDt) {
+            breakInfo = { prev: s, next, totalGapMs: next.startDt - s.endDt };
+            break;
+          }
+        }
+      }
+
+      if (activeSession) {
+        const remMs = activeSession.endDt - now;
+        const urg = getUrgencyLevel(remMs);
+        heroBoard.classList.add(urg === "danger" ? "state-danger" : urg === "warn" ? "state-warn" : "state-active");
+        heroPhase.textContent = urg === "danger" ? "目前科目（剩餘不足 5 分鐘，準備收卷提醒）"
+          : urg === "warn" ? "目前科目（剩餘不足 10 分鐘）" : "目前科目（考試進行中）";
+        heroTitle.textContent = `${activeSession.code}｜${activeSession.name}`;
+        heroMeta.textContent = `考試日期：${state.date}｜本節起訖：${activeSession.start} ～ ${activeSession.end}`;
+        heroTimerLabel.textContent = "本節剩餘時間";
+        heroTimer.textContent = formatHMS(remMs);
+      } else if (breakInfo) {
+        heroBoard.classList.add("state-break");
+        heroPhase.textContent = `幕間休息（幕間總長 ${formatMinutes(breakInfo.totalGapMs)}）`;
+        heroTitle.textContent = `下一科：${breakInfo.next.code}｜${breakInfo.next.name}`;
+        heroMeta.textContent = `上一科（${breakInfo.prev.code} ${breakInfo.prev.name}）已於 ${breakInfo.prev.end} 結束｜下一科 ${breakInfo.next.start} 開始`;
+        heroTimerLabel.textContent = "距離下一科開始";
+        heroTimer.textContent = formatHMS(breakInfo.next.startDt - now);
+      } else if (upcomingSession) {
+        heroPhase.textContent = "尚未開考（下一科預備）";
+        heroTitle.textContent = `${upcomingSession.code}｜${upcomingSession.name}`;
+        heroMeta.textContent = `考試日期：${state.date}｜開考時間：${upcomingSession.start} ～ ${upcomingSession.end}`;
+        heroTimerLabel.textContent = "距離開考剩餘";
+        heroTimer.textContent = formatHMS(upcomingSession.startDt - now);
+      } else {
+        heroPhase.textContent = "今日考試已全部結束";
+        heroTitle.textContent = "所有排定科目皆已完成";
+        heroMeta.textContent = `考試日期：${state.date}｜共 ${sessions.length} 節考試已完成。`;
+        heroTimerLabel.textContent = "剩餘時間";
+        heroTimer.textContent = "00:00:00";
+      }
+
+      const orderedSessions = [...sessions].sort((a, b) => {
+        const aNow = now >= a.startDt && now < a.endDt;
+        const bNow = now >= b.startDt && now < b.endDt;
+        if (aNow && !bNow) return -1;
+        if (!aNow && bNow) return 1;
+        return a.startDt - b.startDt;
+      });
+
+      const rows = [];
+      for (let i = 0; i < orderedSessions.length; i++) {
+        const s = orderedSessions[i];
+        let badgeHtml = `<span class="badge b-pending">未開始</span>`;
+        let remHtml = `<span class="mono">待開始 (${formatHMS(s.startDt - now)})</span>`;
+        let rowClass = "";
+
+        if (now >= s.endDt) {
+          badgeHtml = `<span class="badge b-done">已結束</span>`;
+          remHtml = `<span class="mono">00:00:00</span>`;
+          rowClass = "row-done";
+        } else if (now >= s.startDt && now < s.endDt) {
+          const remMs = s.endDt - now;
+          const urg = getUrgencyLevel(remMs);
+          if (urg === "danger") {
+            badgeHtml = `<span class="badge b-danger">目前科目 · ≤5分</span>`;
+            rowClass = "row-danger";
+          } else if (urg === "warn") {
+            badgeHtml = `<span class="badge b-warn">目前科目 · ≤10分</span>`;
+            rowClass = "row-warn";
+          } else {
+            badgeHtml = `<span class="badge b-active">目前科目</span>`;
+            rowClass = "row-active";
+          }
+          remHtml = `<span class="mono rem-cell">${formatHMS(remMs)}</span>`;
+        }
+
+        rows.push(`
+          <tr class="${rowClass}">
+            <td>${badgeHtml}</td>
+            <td class="mono">${escapeHtml(s.code)}</td>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
+            <td class="mono">${s.start} - ${s.end}</td>
+            <td>${remHtml}</td>
+            <td class="actions-cell">
+              <button type="button" class="btn-sm" data-action="edit" data-id="${s.id}">編輯</button>
+              <button type="button" class="btn-sm btn-danger" data-action="delete" data-id="${s.id}">刪除</button>
+            </td>
+          </tr>
+        `);
+
+        const origIdx = sessions.findIndex(item => item.id === s.id);
+        if (origIdx >= 0 && origIdx < sessions.length - 1) {
+          const next = sessions[origIdx + 1];
+          const gapMs = next.startDt - s.endDt;
+          if (gapMs > 0) {
+            const breakStatusText = now < s.endDt ? `幕間時長：${formatMinutes(gapMs)}`
+              : (now >= s.endDt && now < next.startDt) ? `幕間剩餘：${formatHMS(next.startDt - now)}`
+              : `幕間已結束（${formatMinutes(gapMs)}）`;
+
+            rows.push(`
+              <tr class="row-break">
+                <td colspan="3">⏸ 幕間休息（${s.end} ～ ${next.start}，共 ${formatMinutes(gapMs)}）→ 下一科：${escapeHtml(next.code)} ${escapeHtml(next.name)}</td>
+                <td class="mono">${s.end} - ${next.start}</td>
+                <td class="mono">${breakStatusText}</td>
+                <td class="actions-cell"></td>
+              </tr>
+            `);
+          }
+        }
+      }
+
+      tbody.innerHTML = rows.join("");
+    }
+
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>

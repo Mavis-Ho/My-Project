@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ischool 校務行政系統權限申請表</title>
+  <style>
+    body { font-family: "Microsoft JhengHei", sans-serif; background: #f4f6f9; color: #333; padding: 20px; }
+    .form-container { max-width: 760px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h2 { border-bottom: 2px solid #2b579a; padding-bottom: 10px; color: #2b579a; margin-top: 0; }
+    fieldset { border: 1px solid #dcdcdc; border-radius: 6px; margin-bottom: 20px; padding: 15px 20px; }
+    legend { font-weight: bold; color: #2b579a; padding: 0 8px; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; }
+    .form-group { flex: 1; min-width: 220px; display: flex; flex-direction: column; }
+    label { font-weight: bold; margin-bottom: 6px; font-size: 14px; }
+    .req { color: #d93025; }
+    input[type="text"], input[type="email"], input[type="date"], select, textarea {
+      padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px;
+    }
+    .checkbox-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+    .checkbox-item { font-weight: normal; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .notice-box { background: #fff8e6; border-left: 4px solid #f5a623; padding: 12px 15px; font-size: 13px; line-height: 1.6; margin-bottom: 20px; }
+    .btn-submit { background: #2b579a; color: #fff; border: none; padding: 12px 28px; font-size: 16px; border-radius: 4px; cursor: pointer; width: 100%; }
+    .btn-submit:hover { background: #1e3f73; }
+    .btn-submit:disabled { background: #999; cursor: not-allowed; }
+    #statusMessage { display: none; margin-top: 15px; padding: 12px; border-radius: 4px; text-align: center; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div class="form-container">
+  <h2>ischool 校務行政系統權限申請／異動表</h2>
+  <form id="ischoolAuthForm">
+    
+    <fieldset>
+      <legend>一、申請人基本資料</legend>
+      <div class="form-row">
+        <div class="form-group">
+          <label>申請類別 <span class="req">*</span></label>
+          <select name="apply_type" required>
+            <option value="">-- 請選擇申請類別 --</option>
+            <option value="新進人員帳號開通">新進人員帳號開通</option>
+            <option value="職務異動／權限調整">職務異動／權限調整</option>
+            <option value="代理代課臨時權限">代理代課臨時權限</option>
+            <option value="離職／調校（權限註銷）">離職／調校（權限註銷）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>申請人姓名 <span class="req">*</span></label>
+          <input type="text" name="applicant_name" placeholder="請輸入真實姓名" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>所屬處室／科別 <span class="req">*</span></label>
+          <select name="department" required>
+            <option value="">-- 請選擇處室 --</option>
+            <option value="教務處">教務處</option>
+            <option value="學務處">學務處</option>
+            <option value="總務處">總務處</option>
+            <option value="輔導室">輔導室</option>
+            <option value="圖書館">圖書館</option>
+            <option value="人事室／會計室">人事室／會計室</option>
+            <option value="各學科／教學研究會">各學科／教學研究會</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>現任職稱 <span class="req">*</span></label>
+          <input type="text" name="job_title" placeholder="例如：註冊組長、導師、幹事" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>ischool 登入帳號 (校務 Email) <span class="req">*</span></label>
+          <input type="email" name="login_email" placeholder="example@school.edu.tw" required>
+        </div>
+        <div class="form-group">
+          <label>校內分機 <span class="req">*</span></label>
+          <input type="text" name="extension" placeholder="例如：#102" required>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>二、權限異動項目與期限</legend>
+      <div class="form-group" style="margin-bottom: 15px;">
+        <label>異動動作 <span class="req">*</span></label>
+        <div>
+          <label class="checkbox-item" style="display:inline-flex; margin-right: 20px;">
+            <input type="radio" name="action_type" value="新增權限" checked> 新增以下權限
+          </label>
+          <label class="checkbox-item" style="display:inline-flex;">
+            <input type="radio" name="action_type" value="移除權限"> 移除以下權限
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 15px;">
+        <label>申請權限模組（可複選）</label>
+        <div class="checkbox-group">
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="一般任課教師"> 一般任課教師（成績/點名）</label>
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="導師權限"> 導師權限（班級學生資料）</label>
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="教務-註冊學籍"> 教務－註冊/成績/學籍管理</label>
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="教務-課務排課"> 教務－課務/排課管理</label>
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="學務-訓育生輔"> 學務－出缺勤/獎懲/社團</label>
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="學務-健康體適能"> 學務－健康中心/體適能</label>
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="輔導-輔導特教"> 輔導－輔導紀錄/特教資料</label>
+          <label class="checkbox-item"><input type="checkbox" name="roles[]" value="總務-出納減免"> 總務－學雜費/減免管理</label>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>權限生效日期 <span class="req">*</span></label>
+          <input type="date" name="start_date" required>
+        </div>
+        <div class="form-group">
+          <label>權限截止日期（若為永久請留白）</label>
+          <input type="date" name="end_date">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>申請事由／具體需求說明 <span class="req">*</span></label>
+        <textarea name="reason" rows="3" placeholder="請簡述職務異動原因，或需額外開放的特定功能" required></textarea>
+      </div>
+    </fieldset>
+
+    <div class="notice-box">
+      <label class="checkbox-item" style="align-items: flex-start;">
+        <input type="checkbox" name="agree_policy" required style="margin-top: 4px;">
+        <span><strong>資通安全與個資保密聲明：</strong>本人保證遵守《個人資料保護法》及本校資通安全規範，妥善保管帳號密碼不外借，系統內查詢之學生與教職員個人資料僅供公務使用，絕不私自下載外流；職務異動時將主動申請權限變更。</span>
+      </label>
+    </div>
+
+    <button type="submit" id="submitBtn" class="btn-submit">送出權限申請單</button>
+    <div id="statusMessage"></div>
+  </form>
+</div>
+
+<script>
+  // 【重要】請將下方引號內的文字替換為您部署 Apps Script 取得的「網頁應用程式網址」（以 https://script.google.com/.../exec 結尾）
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZNA9tEYE-oIwGBtGZrGc952tI8aZ7U9Y6wqkyl8QKTE-jD7eJcxkCKhB4CtFfAs3YeQ/exec";
+
+  const form = document.getElementById("ischoolAuthForm");
+  const submitBtn = document.getElementById("submitBtn");
+  const statusMsg = document.getElementById("statusMessage");
+
+  form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    if (SCRIPT_URL.includes("請替換為您的部署ID")) {
+      alert("請先在 HTML 程式碼最下方將 SCRIPT_URL 替換為您的 Google Apps Script 網頁應用程式網址！");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "資料傳送中，請稍候...";
+    statusMsg.style.display = "none";
+
+    const formData = new FormData(form);
+
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.result === "success") {
+        statusMsg.style.display = "block";
+        statusMsg.style.background = "#e6f4ea";
+        statusMsg.style.color = "#137333";
+        statusMsg.textContent = "申請單已成功送出並寄信通知處室主管審核！";
+        form.reset();
+      } else {
+        throw new Error(data.message || "伺服器回傳錯誤");
+      }
+    })
+    .catch(error => {
+      statusMsg.style.display = "block";
+      statusMsg.style.background = "#fce8e6";
+      statusMsg.style.color = "#c5221f";
+      statusMsg.textContent = "送出失敗，請檢查網路連線或聯絡資訊組。（錯誤訊息：" + error.message + "）";
+    })
+    .finally(() => {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "送出權限申請單";
+    });
+  });
+</script>
+
+</body>
+</html>
