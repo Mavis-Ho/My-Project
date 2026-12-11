@@ -36,9 +36,9 @@
     /* 頁首標題區（頭像與文字左右並排） */
     header {
       display: flex;
-      align-items: center;       /* 垂直置中對齊 */
-      justify-content: center;   /* 整體水平置中 */
-      gap: 28px;                 /* 頭像與文字之間的間距 */
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
       margin-bottom: 48px;
       text-align: left;
     }
@@ -53,7 +53,7 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
       flex-shrink: 0;
     }
-.avatar {
+    avatar {
       width: 90px;   /* 調整寬度，數值越大頭像越大 */
       height: 90px;  /* 調整高度，保持與寬度相同即為正圓形 */
       border-radius: 50%;
@@ -62,6 +62,7 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
       margin-bottom: 16px;
     }
+
     .header-text h1 {
       font-size: 2.2rem;
       font-weight: 700;
@@ -75,7 +76,7 @@
       max-width: 560px;
     }
 
-    /* 卡片網格排版（三欄自動並排） */
+    /* 卡片網格排版（6 張卡片會自動排成 3x2 兩排） */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -199,13 +200,13 @@
       </div>
     </header>
 
-    <!-- 作品卡片列表 -->
+    <!-- 作品卡片列表（共 6 個） -->
     <main class="grid">
 
       <!-- 作品 1 -->
       <article class="card">
         <div class="card-cover" style="background: linear-gradient(135deg, #3b82f6, #06b6d4);">
-          🧮
+          📅
         </div>
         <div class="card-body">
           <div class="tags">
@@ -213,8 +214,7 @@
             <span class="tag">實用工具</span>
           </div>
           <h2 class="card-title">周課程表</h2>
-          <p class="card-desc">在這裡簡單描述這個網頁程式的功能，例如：快速查看每週課程安排與時間表。</p>
-          <!-- 記得將下方 href 換成你的周課程表真實網址 -->
+          <p class="card-desc">快速查看每週課程安排與時間表，方便隨時掌握工作與教學進度。</p>
           <a href="https://mavis-ho.github.io/Ho老師課表-v4/" target="_blank" rel="noopener" class="btn">開啟網頁程式 ↗</a>
         </div>
       </article>
@@ -227,10 +227,10 @@
         <div class="card-body">
           <div class="tags">
             <span class="tag">互動網頁</span>
-            <span class="tag">小遊戲</span>
+            <span class="tag">Python</span>
           </div>
           <h2 class="card-title">考試看板</h2>
-          <p class="card-desc">在這裡簡單描述第二個專案的特色與操作方式，讓訪客一眼看懂這個網頁在做什麼。</p>
+          <p class="card-desc">段考輸入時程表，考試當日大屏顯示。</p>
           <a href="https://mavis-ho.github.io/考試看板/" target="_blank" rel="noopener" class="btn">開啟網頁程式 ↗</a>
         </div>
       </article>
@@ -242,12 +242,60 @@
         </div>
         <div class="card-body">
           <div class="tags">
-            <span class="tag">Arduino</span>
-            <span class="tag">資料視覺化</span>
+            <span class="tag">互動網頁</span>
+            <span class="tag">excel</span>
           </div>
-          <h2 class="card-title">ischool權限變更申請表單</h2>
-          <p class="card-desc">ischool權限新增變更線上申請表單</p>
+          <h2 class="card-title">ischool 校務行政系統</h2>
+          <p class="card-desc">ischool 校務行政系統權限申請／異動</p>
           <a href="https://mavis-ho.github.io/ischool 校務行政系統權限申請／異動/" target="_blank" rel="noopener" class="btn">開啟網頁程式 ↗</a>
+        </div>
+      </article>
+
+      <!-- 作品 4 -->
+      <article class="card">
+        <div class="card-cover" style="background: linear-gradient(135deg, #f59e0b, #ea580c);">
+          📊
+        </div>
+        <div class="card-body">
+          <div class="tags">
+            <span class="tag">互動網頁</span>
+            <span class="tag">excel</span>
+          </div>
+          <h2 class="card-title">園遊會點單記帳</h2>
+          <p class="card-desc">園遊會點單、記帳、彙整收入。</p>
+          <a href="https://mavis-ho.github.io/園遊會記帳系統/" target="_blank" rel="noopener" class="btn">開啟網頁程式 ↗</a>
+        </div>
+      </article>
+
+      <!-- 作品 5 -->
+      <article class="card">
+        <div class="card-cover" style="background: linear-gradient(135deg, #06b6d4, #0284c7);">
+          📝
+        </div>
+        <div class="card-body">
+          <div class="tags">
+            <span class="tag">表單工具</span>
+            <span class="tag">效率提升</span>
+          </div>
+          <h2 class="card-title">網頁程式名稱五</h2>
+          <p class="card-desc">在這裡填寫第五個網頁程式的功能簡介與操作特色。</p>
+          <a href="https://mavis-ho.github.io/專案五/" target="_blank" rel="noopener" class="btn">開啟網頁程式 ↗</a>
+        </div>
+      </article>
+
+      <!-- 作品 6 -->
+      <article class="card">
+        <div class="card-cover" style="background: linear-gradient(135deg, #f43f5e, #e11d48);">
+          💡
+        </div>
+        <div class="card-body">
+          <div class="tags">
+            <span class="tag">教學應用</span>
+            <span class="tag">互動展示</span>
+          </div>
+          <h2 class="card-title">網頁程式名稱六</h2>
+          <p class="card-desc">在這裡填寫第六個網頁程式的功能簡介與使用說明。</p>
+          <a href="https://mavis-ho.github.io/專案六/" target="_blank" rel="noopener" class="btn">開啟網頁程式 ↗</a>
         </div>
       </article>
 
