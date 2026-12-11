@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>園遊會快速記帳與 Excel 匯出系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-12">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🎪</span>
+        <h1 class="text-lg sm:text-xl font-bold tracking-wide">園遊會現場記帳系統</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btn-open-modal" class="bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-700 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer">
+          <span>⚙️</span> 管理販售品項
+        </button>
+        <button type="button" id="btn-export-excel" class="bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-700 text-white text-sm font-bold px-3.5 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer">
+          <span>📥</span> 匯出 Excel
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-6 space-y-6">
+
+    <!-- 統計看板 -->
+    <section class="grid grid-cols-3 gap-3 sm:gap-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs sm:text-sm text-slate-500">累計總營業額</p>
+        <p id="stat-revenue" class="text-xl sm:text-3xl font-extrabold text-indigo-600 mt-1">$0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs sm:text-sm text-slate-500">總成交筆數</p>
+        <p id="stat-orders" class="text-xl sm:text-3xl font-extrabold text-slate-800 mt-1">0 筆</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs sm:text-sm text-slate-500">總售出件數</p>
+        <p id="stat-qty" class="text-xl sm:text-3xl font-extrabold text-slate-800 mt-1">0 件</p>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- 左側：快速點選預設品項 -->
+      <section class="lg:col-span-7 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-700 flex items-center gap-1.5">
+            <span>⚡</span> 快速點選品項 <span class="text-xs font-normal text-slate-400">(連點可累加數量)</span>
+          </h2>
+          <button type="button" id="btn-quick-edit" class="text-xs text-slate-500 hover:text-indigo-600 underline cursor-pointer">
+            快速編輯/刪除
+          </button>
+        </div>
+
+        <div id="preset-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <!-- 動態產生預設品項按鈕 -->
+        </div>
+      </section>
+
+      <!-- 右側：輸入與結帳表單 -->
+      <section class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="font-bold text-slate-700 mb-4 flex items-center gap-1.5">
+          <span>🧾</span> 新增銷售紀錄
+        </h2>
+
+        <form id="sale-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">販售項目名稱 *</label>
+            <input type="text" id="input-name" required placeholder="例如：古早味紅茶"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">單價 (元) *</label>
+              <input type="number" id="input-price" required min="0" step="1" placeholder="0"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">數量 *</label>
+              <div class="flex items-center">
+                <button type="button" id="btn-qty-minus" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-r-0 border-slate-300 rounded-l-lg font-bold cursor-pointer">-</button>
+                <input type="number" id="input-qty" required min="1" value="1"
+                  class="w-full px-2 py-2 border border-slate-300 text-center focus:ring-2 focus:ring-indigo-500 outline-none" />
+                <button type="button" id="btn-qty-plus" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-l-0 border-slate-300 rounded-r-lg font-bold cursor-pointer">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">
+              總金額 (元) * <span class="text-slate-400 font-normal">(自動計算，可手動改折價)</span>
+            </label>
+            <input type="number" id="input-total" required min="0" step="1" placeholder="0"
+              class="w-full px-3 py-2 bg-amber-50/60 border border-amber-300 text-lg font-bold text-indigo-700 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">備註 (選填)</label>
+            <input type="text" id="input-note" placeholder="例如：少冰、套餐優惠、員工價"
+              class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <div class="pt-2 flex gap-2">
+            <button type="button" id="btn-reset-form" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium rounded-xl transition cursor-pointer">
+              清除
+            </button>
+            <button type="submit" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow transition cursor-pointer">
+              ✔ 確認記錄這筆銷售
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- 銷售明細列表 -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="font-bold text-slate-700 flex items-center gap-1.5">
+          <span>📋</span> 銷售明細紀錄
+        </h2>
+        <button type="button" id="btn-clear-records" class="text-xs text-rose-500 hover:text-rose-700 px-2.5 py-1 rounded border border-rose-200 hover:bg-rose-50 transition cursor-pointer">
+          清空所有紀錄
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs text-slate-500 bg-slate-50">
+              <th class="py-2.5 px-3">時間</th>
+              <th class="py-2.5 px-3">販售項目</th>
+              <th class="py-2.5 px-3 text-right">單價</th>
+              <th class="py-2.5 px-3 text-right">數量</th>
+              <th class="py-2.5 px-3 text-right">總金額</th>
+              <th class="py-2.5 px-3">備註</th>
+              <th class="py-2.5 px-3 text-center">操作</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody" class="divide-y divide-slate-100 text-sm">
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- 管理預設品項 Modal -->
+  <div id="item-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="font-bold text-lg text-slate-800">⚙️ 管理販售品項 (新增 / 刪除)</h3>
+        <button type="button" id="btn-close-modal-x" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <!-- 新增品項表單 -->
+      <form id="add-preset-form" class="mt-4 bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+        <p class="text-xs font-bold text-slate-600">＋ 新增預設按鈕</p>
+        <div class="flex gap-2">
+          <input type="text" id="new-item-icon" value="🛍️" maxlength="4" class="w-12 text-center border border-slate-300 rounded-lg py-1.5 bg-white" title="輸入 Emoji 圖示" />
+          <input type="text" id="new-item-name" required placeholder="品項名稱 (如: 炒麵)" class="flex-1 px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+          <input type="number" id="new-item-price" required min="0" placeholder="單價" class="w-24 px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white" />
+        </div>
+        <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg transition cursor-pointer">
+          新增至快選清單
+        </button>
+      </form>
+
+      <!-- 現有品項清單 -->
+      <div class="mt-4 flex-1 overflow-y-auto space-y-2 pr-1" id="modal-item-list">
+      </div>
+
+      <div class="mt-4 pt-3 border-t flex justify-between items-center">
+        <button type="button" id="btn-reset-presets" class="text-xs text-slate-500 hover:text-slate-700 underline cursor-pointer">
+          還原系統預設品項
+        </button>
+        <button type="button" id="btn-close-modal-done" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium rounded-lg cursor-pointer">
+          完成
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const DEFAULT_PRESETS = [
+        { id: 1, icon: '🥤', name: '古早味紅茶', price: 30 },
+        { id: 2, icon: '🍋', name: '冬瓜檸檬', price: 40 },
+        { id: 3, icon: '🌭', name: '大腸包小腸', price: 65 },
+        { id: 4, icon: '🍢', name: '烤甜不辣', price: 35 },
+        { id: 5, icon: '🍟', name: '黃金脆薯', price: 50 },
+        { id: 6, icon: '🍧', name: '芒果綿綿冰', price: 60 }
+      ];
+
+      // 安全的本機儲存讀寫函式 (防止無痕模式或本機檔案阻擋 localStorage 導致程式當掉)
+      function loadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          console.warn('無法讀取本機儲存空間，改用暫存模式:', e);
+          return fallback;
+        }
+      }
+
+      function saveStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          console.warn('無法寫入本機儲存空間:', e);
+        }
+      }
+
+      let presets = loadStorage('fair_presets', [...DEFAULT_PRESETS]);
+      let records = loadStorage('fair_records', []);
+      let quickEditMode = false;
+
+      // DOM 元素參考
+      const presetGrid = document.getElementById('preset-grid');
+      const modal = document.getElementById('item-modal');
+      const modalItemList = document.getElementById('modal-item-list');
+      const inputName = document.getElementById('input-name');
+      const inputPrice = document.getElementById('input-price');
+      const inputQty = document.getElementById('input-qty');
+      const inputTotal = document.getElementById('input-total');
+      const inputNote = document.getElementById('input-note');
+
+      // --- 綁定所有靜態按鈕事件 ---
+      document.getElementById('btn-open-modal').addEventListener('click', openItemModal);
+      document.getElementById('btn-close-modal-x').addEventListener('click', closeItemModal);
+      document.getElementById('btn-close-modal-done').addEventListener('click', closeItemModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeItemModal(); // 點擊黑色背景也可關閉
+      });
+
+      document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
+      document.getElementById('btn-quick-edit').addEventListener('click', toggleQuickEdit);
+      document.getElementById('btn-qty-minus').addEventListener('click', () => adjustQty(-1));
+      document.getElementById('btn-qty-plus').addEventListener('click', () => adjustQty(1));
+      document.getElementById('btn-reset-form').addEventListener('click', resetForm);
+      document.getElementById('btn-clear-records').addEventListener('click', clearAllRecords);
+      document.getElementById('btn-reset-presets').addEventListener('click', resetDefaultPresets);
+
+      inputPrice.addEventListener('input', calcTotal);
+      inputQty.addEventListener('input', calcTotal);
+
+      // 新增銷售紀錄表單
+      document.getElementById('sale-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = inputName.value.trim();
+        const price = Number(inputPrice.value);
+        const qty = Number(inputQty.value);
+        const total = Number(inputTotal.value);
+        const note = inputNote.value.trim();
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const fullTime = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${timeStr}`;
+
+        records.unshift({
+          id: Date.now(),
+          time: timeStr,
+          fullTime,
+          name,
+          price,
+          qty,
+          total,
+          note
+        });
+
+        saveStorage('fair_records', records);
+        renderRecords();
+        resetForm();
+      });
+
+      // 新增預設品項表單
+      document.getElementById('add-preset-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const iconInput = document.getElementById('new-item-icon');
+        const nameInput = document.getElementById('new-item-name');
+        const priceInput = document.getElementById('new-item-price');
+
+        const icon = iconInput.value.trim() || '🏷️';
+        const name = nameInput.value.trim();
+        const price = Number(priceInput.value);
+
+        if (!name) return;
+
+        presets.push({ id: Date.now(), icon, name, price });
+        saveStorage('fair_presets', presets);
+
+        nameInput.value = '';
+        priceInput.value = '';
+        renderModalItems();
+        renderPresets();
+      });
+
+      // --- 核心功能函式 ---
+      function renderPresets() {
+        presetGrid.innerHTML = '';
+
+        presets.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'relative';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition flex flex-col justify-between bg-white shadow-2xs active:scale-95 cursor-pointer';
+          btn.innerHTML = `
+            <div class="text-xl mb-1">${item.icon || '🏷️'}</div>
+            <div class="font-bold text-slate-800 text-sm truncate">${item.name}</div>
+            <div class="text-indigo-600 font-extrabold text-sm mt-0.5">$${item.price}</div>
+          `;
+          btn.addEventListener('click', () => selectPreset(item.name, item.price));
+          card.appendChild(btn);
+
+          if (quickEditMode) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = '刪除此品項';
+            delBtn.className = 'absolute -top-2 -right-2 bg-rose-500 text-white w-6 h-6 rounded-full text-xs font-bold shadow hover:bg-rose-600 flex items-center justify-center cursor-pointer';
+            delBtn.textContent = '✕';
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              deletePreset(item.id);
+            });
+            card.appendChild(delBtn);
+          }
+
+          presetGrid.appendChild(card);
+        });
+
+        // 末端加入「新增品項」卡片
+        const addCard = document.createElement('button');
+        addCard.type = 'button';
+        addCard.className = 'p-3 rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 text-slate-400 hover:text-indigo-600 transition flex flex-col items-center justify-center min-h-[88px] cursor-pointer';
+        addCard.innerHTML = `<span class="text-xl font-bold">＋</span><span class="text-xs font-medium mt-1">新增品項</span>`;
+        addCard.addEventListener('click', openItemModal);
+        presetGrid.appendChild(addCard);
+      }
+
+      function toggleQuickEdit() {
+        quickEditMode = !quickEditMode;
+        document.getElementById('btn-quick-edit').textContent = quickEditMode ? '完成編輯' : '快速編輯/刪除';
+        renderPresets();
+      }
+
+      function selectPreset(name, price) {
+        if (quickEditMode) return;
+        if (inputName.value === name && Number(inputPrice.value) === price) {
+          inputQty.value = Number(inputQty.value || 1) + 1;
+        } else {
+          inputName.value = name;
+          inputPrice.value = price;
+          inputQty.value = 1;
+        }
+        calcTotal();
+      }
+
+      function adjustQty(delta) {
+        const nextVal = Math.max(1, (Number(inputQty.value) || 1) + delta);
+        inputQty.value = nextVal;
+        calcTotal();
+      }
+
+      function calcTotal() {
+        const price = Number(inputPrice.value) || 0;
+        const qty = Number(inputQty.value) || 0;
+        inputTotal.value = price * qty;
+      }
+
+      function resetForm() {
+        document.getElementById('sale-form').reset();
+        inputQty.value = 1;
+      }
+
+      function deleteRecord(id) {
+        records = records.filter(r => r.id !== id);
+        saveStorage('fair_records', records);
+        renderRecords();
+      }
+
+      function clearAllRecords() {
+        if (records.length === 0) return;
+        if (confirm('確定要清空所有銷售紀錄嗎？建議先匯出 Excel 備份！')) {
+          records = [];
+          saveStorage('fair_records', records);
+          renderRecords();
+        }
+      }
+
+      function renderRecords() {
+        const tbody = document.getElementById('records-tbody');
+        let totalRevenue = 0;
+        let totalQty = 0;
+
+        records.forEach(r => {
+          totalRevenue += r.total;
+          totalQty += r.qty;
+        });
+
+        document.getElementById('stat-revenue').textContent = `$${totalRevenue.toLocaleString()}`;
+        document.getElementById('stat-orders').textContent = `${records.length} 筆`;
+        document.getElementById('stat-qty').textContent = `${totalQty} 件`;
+
+        if (records.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">目前尚無銷售紀錄，請從上方點選或輸入品項</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = '';
+        records.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 text-slate-500 text-xs">${r.time}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-800">${r.name}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">$${r.price}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${r.qty}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-indigo-600">$${r.total}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-500">${r.note || '-'}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button type="button" class="btn-del-rec text-rose-500 hover:text-rose-700 text-xs font-medium cursor-pointer">刪除</button>
+            </td>
+          `;
+          tr.querySelector('.btn-del-rec').addEventListener('click', () => deleteRecord(r.id));
+          tbody.appendChild(tr);
+        });
+      }
+
+      // --- 管理品項 Modal ---
+      function openItemModal() {
+        renderModalItems();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeItemModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        renderPresets();
+      }
+
+      function renderModalItems() {
+        modalItemList.innerHTML = '';
+        if (presets.length === 0) {
+          modalItemList.innerHTML = `<p class="text-center text-sm text-slate-400 py-4">目前沒有任何預設品項</p>`;
+          return;
+        }
+        presets.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-200';
+          row.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-lg">${item.icon || '🏷️'}</span>
+              <div>
+                <div class="text-sm font-bold text-slate-800">${item.name}</div>
+                <div class="text-xs text-indigo-600 font-semibold">$${item.price}</div>
+              </div>
+            </div>
+            <button type="button" class="btn-del-preset px-2.5 py-1 bg-rose-100 hover:bg-rose-200 text-rose-600 text-xs font-bold rounded-md transition cursor-pointer">
+              刪除
+            </button>
+          `;
+          row.querySelector('.btn-del-preset').addEventListener('click', () => deletePreset(item.id));
+          modalItemList.appendChild(row);
+        });
+      }
+
+      function deletePreset(id) {
+        presets = presets.filter(p => p.id !== id);
+        saveStorage('fair_presets', presets);
+        renderModalItems();
+        renderPresets();
+      }
+
+      function resetDefaultPresets() {
+        if (confirm('確定要還原為系統預設的 6 個品項嗎？')) {
+          presets = [...DEFAULT_PRESETS];
+          saveStorage('fair_presets', presets);
+          renderModalItems();
+          renderPresets();
+        }
+      }
+
+      // --- 匯出 Excel (.xlsx) ---
+      function exportToExcel() {
+        if (typeof XLSX === 'undefined') {
+          alert('Excel 匯出元件尚未載入完成，請確認網路連線後重新整理頁面再試一次。');
+          return;
+        }
+        if (records.length === 0) {
+          alert('目前沒有任何銷售紀錄可以匯出喔！');
+          return;
+        }
+
+        const sortedRecords = [...records].reverse();
+        const detailRows = sortedRecords.map((r, idx) => ({
+          '序號': idx + 1,
+          '結帳時間': r.fullTime,
+          '販售項目': r.name,
+          '單價': r.price,
+          '數量': r.qty,
+          '總金額': r.total,
+          '備註': r.note || ''
+        }));
+
+        const sumQty = sortedRecords.reduce((acc, r) => acc + r.qty, 0);
+        const sumTotal = sortedRecords.reduce((acc, r) => acc + r.total, 0);
+        detailRows.push({
+          '序號': '總計',
+          '結帳時間': '',
+          '販售項目': '',
+          '單價': '',
+          '數量': sumQty,
+          '總金額': sumTotal,
+          '備註': ''
+        });
+
+        const summaryMap = {};
+        sortedRecords.forEach(r => {
+          if (!summaryMap[r.name]) {
+            summaryMap[r.name] = { name: r.name, qty: 0, total: 0 };
+          }
+          summaryMap[r.name].qty += r.qty;
+          summaryMap[r.name].total += r.total;
+        });
+
+        const summaryRows = Object.values(summaryMap)
+          .sort((a, b) => b.total - a.total)
+          .map(item => ({
+            '販售項目': item.name,
+            '總售出數量': item.qty,
+            '總銷售金額': item.total,
+            '營收佔比': sumTotal > 0 ? `${((item.total / sumTotal) * 100).toFixed(1)}%` : '0%'
+          }));
+
+        const wb = XLSX.utils.book_new();
+        const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+        const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+
+        wsDetail['!cols'] = [{ wch: 8 }, { wch: 20 }, { wch: 18 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 20 }];
+        wsSummary['!cols'] = [{ wch: 20 }, { wch: 14 }, { wch: 14 }, { wch: 12 }];
+
+        XLSX.utils.book_append_sheet(wb, wsDetail, '銷售明細');
+        XLSX.utils.book_append_sheet(wb, wsSummary, '品項統計彙總');
+
+        const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        XLSX.writeFile(wb, `園遊會銷售報表_${dateTag}.xlsx`);
+      }
+
+      // 初始渲染
+      renderPresets();
+      renderRecords();
+    });
+  </script>
+</body>
+</html>
